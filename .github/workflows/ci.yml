@@ -20,7 +20,7 @@ jobs:
       run: sudo apt-get update && sudo apt-get install -y gnuplot
 
     - name: Set up Rust
-      uses: rust-lang/setup-rust-toolchain@v1
+      uses: actions-rust-lang/setup-rust-toolchain@v1
       with:
         components: rustfmt, clippy
 

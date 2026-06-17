@@ -9,7 +9,7 @@ mod templates;
 use config::Config;
 use repl::Repl;
 
-fn main() -> anyhow::Result<()> {
+fn main() -> crate::error::Result<()> {
     let config = Config::default();
     let mut repl = Repl::new(config)?;
     repl.run()?;

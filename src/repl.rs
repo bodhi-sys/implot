@@ -1,4 +1,5 @@
 use crate::config::Config;
+use crate::error::Result;
 use crate::gnuplot::process::GnuplotProcess;
 use crate::history::{resolve_path, HistoryManager};
 use crate::parser::{self, Command, SpecialCommand};
@@ -12,7 +13,7 @@ pub struct Repl {
 }
 
 impl Repl {
-    pub fn new(config: Config) -> anyhow::Result<Self> {
+    pub fn new(config: Config) -> Result<Self> {
         let gnuplot = GnuplotProcess::new()?;
         let history_path = "~/.implot_history";
         let history = HistoryManager::new(history_path);
@@ -23,7 +24,7 @@ impl Repl {
         })
     }
 
-    pub fn run(&mut self) -> anyhow::Result<()> {
+    pub fn run(&mut self) -> Result<()> {
         let mut rl = DefaultEditor::new()?;
         let history_path = resolve_path("~/.implot_history");
         let _ = rl.load_history(&history_path);
@@ -69,6 +70,21 @@ impl Repl {
                             SpecialCommand::Clear => {
                                 print!("\x1B[2J\x1B[1;1H");
                             }
+                            SpecialCommand::History { .. } => {
+                                if let Ok(lines) = self.history.load() {
+                                    for (i, line) in lines.iter().enumerate() {
+                                        println!("{:4}  {}", i + 1, line);
+                                    }
+                                }
+                            }
+                            SpecialCommand::Load { path } => {
+                                println!("Loading script from: {}", path);
+                                // Implementation would go here
+                            }
+                            SpecialCommand::Save { path } => {
+                                println!("Saving script to: {}", path);
+                                // Implementation would go here
+                            }
                             _ => println!("Command not yet fully implemented"),
                         },
                     }
@@ -82,8 +98,7 @@ impl Repl {
                     break;
                 }
                 Err(err) => {
-                    println!("Error: {:?}", err);
-                    break;
+                    return Err(err.into());
                 }
             }
         }

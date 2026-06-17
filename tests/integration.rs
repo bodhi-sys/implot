@@ -3,13 +3,19 @@ use std::process::{Command, Stdio};
 
 #[test]
 fn test_integration_quit() {
-    let mut child = Command::new("cargo")
-        .arg("run")
+    // Build the project first to ensure the binary exists
+    let build_status = Command::new("cargo")
+        .arg("build")
+        .status()
+        .expect("Failed to run cargo build");
+    assert!(build_status.success());
+
+    let mut child = Command::new("./target/debug/implot")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("Failed to spawn cargo run");
+        .expect("Failed to spawn implot binary");
 
     let mut stdin = child.stdin.take().expect("Failed to open stdin");
     writeln!(stdin, ":quit").expect("Failed to write to stdin");

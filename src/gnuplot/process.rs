@@ -3,7 +3,6 @@ use std::process::{Child, Command, Stdio};
 
 pub struct GnuplotProcess {
     child: Child,
-    stdout_reader: BufReader<std::process::ChildStdout>,
     stderr_reader: BufReader<std::process::ChildStderr>,
 }
 
@@ -11,14 +10,10 @@ impl GnuplotProcess {
     pub fn new() -> io::Result<Self> {
         let mut child = Command::new("gnuplot")
             .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
+            .stdout(Stdio::null()) // Ignore stdout to avoid deadlock
             .stderr(Stdio::piped())
             .spawn()?;
 
-        let stdout = child
-            .stdout
-            .take()
-            .ok_or_else(|| io::Error::other("Failed to open stdout"))?;
         let stderr = child
             .stderr
             .take()
@@ -26,7 +21,6 @@ impl GnuplotProcess {
 
         Ok(Self {
             child,
-            stdout_reader: BufReader::new(stdout),
             stderr_reader: BufReader::new(stderr),
         })
     }
@@ -50,7 +44,6 @@ impl GnuplotProcess {
             let mut line = String::new();
             let bytes_read = self.stderr_reader.read_line(&mut line)?;
             if bytes_read == 0 {
-                // EOF reached unexpectedly
                 break;
             }
             if line.trim() == "END_OF_COMMAND" {
