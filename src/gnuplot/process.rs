@@ -10,7 +10,7 @@ impl GnuplotProcess {
     pub fn new() -> io::Result<Self> {
         let mut child = Command::new("gnuplot")
             .stdin(Stdio::piped())
-            .stdout(Stdio::null()) // Ignore stdout to avoid deadlock
+            .stdout(Stdio::null()) // Avoid deadlock if stdout buffer fills
             .stderr(Stdio::piped())
             .spawn()?;
 

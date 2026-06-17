@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+#[allow(dead_code)]
 pub fn substitute(script: &str, params: &HashMap<String, String>) -> String {
     let mut result = script.to_string();
     for (key, value) in params {

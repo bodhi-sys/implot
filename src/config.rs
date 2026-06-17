@@ -44,6 +44,7 @@ impl Default for Config {
 }
 
 impl Config {
+    #[allow(dead_code)]
     pub fn load_from_file<P: AsRef<Path>>(path: P) -> Result<Self> {
         let content = fs::read_to_string(path)?;
         let config: Config = toml::from_str(&content)
@@ -51,6 +52,7 @@ impl Config {
         Ok(config)
     }
 
+    #[allow(dead_code)]
     pub fn save_to_file<P: AsRef<Path>>(&self, path: P) -> Result<()> {
         let content = toml::to_string_pretty(self)
             .map_err(|e| crate::error::ImplotError::Config(e.to_string()))?;
@@ -73,8 +75,10 @@ mod tests {
 
     #[test]
     fn test_config_save_load() {
-        let mut config = Config::default();
-        config.gnuplot_path = "/usr/local/bin/gnuplot".to_string();
+        let config = Config {
+            gnuplot_path: "/usr/local/bin/gnuplot".to_string(),
+            ..Config::default()
+        };
 
         let file = NamedTempFile::new().unwrap();
         config.save_to_file(file.path()).unwrap();

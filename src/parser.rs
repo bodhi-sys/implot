@@ -1,8 +1,10 @@
+#[allow(dead_code)]
 pub enum TemplateOp {
     List,
     Load(String),
 }
 
+#[allow(dead_code)]
 pub enum SpecialCommand {
     Help(Option<String>),
     Template(TemplateOp),

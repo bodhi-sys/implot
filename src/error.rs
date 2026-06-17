@@ -6,9 +6,11 @@ pub enum ImplotError {
     Io(#[from] std::io::Error),
 
     #[error("Gnuplot error: {0}")]
+    #[allow(dead_code)]
     Gnuplot(String),
 
     #[error("Config error: {0}")]
+    #[allow(dead_code)]
     Config(String),
 
     #[error("Readline error: {0}")]

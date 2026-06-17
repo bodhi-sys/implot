@@ -3,14 +3,7 @@ use std::process::{Command, Stdio};
 
 #[test]
 fn test_integration_quit() {
-    // Build the project first to ensure the binary exists
-    let build_status = Command::new("cargo")
-        .arg("build")
-        .status()
-        .expect("Failed to run cargo build");
-    assert!(build_status.success());
-
-    let mut child = Command::new("./target/debug/implot")
+    let mut child = Command::new(env!("CARGO_BIN_EXE_implot"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

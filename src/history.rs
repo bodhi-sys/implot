@@ -13,6 +13,7 @@ impl HistoryManager {
         }
     }
 
+    #[allow(dead_code)]
     pub fn append(&self, line: &str) -> io::Result<()> {
         if let Some(parent) = self.path.parent() {
             std::fs::create_dir_all(parent)?;
