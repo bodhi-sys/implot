@@ -1,15 +1,13 @@
-#[allow(dead_code)]
 pub enum TemplateOp {
     List,
     Load(String),
 }
 
-#[allow(dead_code)]
 pub enum SpecialCommand {
     Help(Option<String>),
     Template(TemplateOp),
     Export { format: String, path: String },
-    Preview { toggle: bool },
+    Preview { _toggle: bool },
     Load { path: String },
     Save { path: String },
     Clear,
@@ -51,7 +49,7 @@ pub fn parse(input: &str) -> Command {
             }
             "preview" => {
                 let toggle = parts.get(1).map(|s| *s != "off").unwrap_or(true);
-                Command::Special(SpecialCommand::Preview { toggle })
+                Command::Special(SpecialCommand::Preview { _toggle: toggle })
             }
             "load" => {
                 let path = parts.get(1).unwrap_or(&"").to_string();

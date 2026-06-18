@@ -2,14 +2,13 @@ pub mod substitution;
 
 use std::collections::HashMap;
 
-#[allow(dead_code)]
 pub struct Template {
-    pub name: String,
+    pub _name: String,
     pub script: String,
 }
 
 pub struct TemplateRegistry {
-    pub templates: HashMap<String, String>,
+    pub templates: HashMap<String, Template>,
 }
 
 impl TemplateRegistry {
@@ -17,11 +16,17 @@ impl TemplateRegistry {
         let mut templates = HashMap::new();
         templates.insert(
             "line".to_string(),
-            "set title '{{title}}'; plot sin(x) title '{{title}}'".to_string(),
+            Template {
+                _name: "line".to_string(),
+                script: "set title '{{title}}'; plot sin(x) title '{{title}}'".to_string(),
+            },
         );
         templates.insert(
             "scatter".to_string(),
-            "set title '{{title}}'; plot '{{file}}' with points".to_string(),
+            Template {
+                _name: "scatter".to_string(),
+                script: "set title '{{title}}'; plot '{{file}}' with points".to_string(),
+            },
         );
         Self { templates }
     }
@@ -33,7 +38,7 @@ impl TemplateRegistry {
     }
 
     pub fn get(&self, name: &str) -> Option<String> {
-        self.templates.get(name).cloned()
+        self.templates.get(name).map(|t| t.script.clone())
     }
 }
 
