@@ -1,3 +1,4 @@
+mod completion;
 mod config;
 mod error;
 mod executor;

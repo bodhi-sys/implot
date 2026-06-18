@@ -1,15 +1,24 @@
-use crate::config::Config;
+use crate::completion::ImplotCompleter;
+use crate::config::{Config, EditorMode};
 use crate::error::Result;
 use crate::executor::Executor;
 use crate::gnuplot::process::GnuplotProcess;
 use crate::history::{resolve_path, HistoryManager};
 use crate::parser::{self, Command, SpecialCommand};
 use rustyline::error::ReadlineError;
-use rustyline::DefaultEditor;
+use rustyline::{
+    Completer, Config as RustylineConfig, Editor, Helper, Highlighter, Hinter, Validator,
+};
+
+#[derive(Helper, Completer, Highlighter, Hinter, Validator)]
+struct ImplotHelper {
+    #[rustyline(Completer)]
+    completer: ImplotCompleter,
+}
 
 pub struct Repl {
     executor: Executor,
-    _config: Config,
+    config: Config,
 }
 
 impl Repl {
@@ -18,14 +27,24 @@ impl Repl {
         let history_path = "~/.implot_history";
         let history = HistoryManager::new(history_path);
         let executor = Executor::new(gnuplot, history);
-        Ok(Self {
-            executor,
-            _config: config,
-        })
+        Ok(Self { executor, config })
     }
 
     pub fn run(&mut self) -> Result<()> {
-        let mut rl = DefaultEditor::new()?;
+        let rl_config = RustylineConfig::builder()
+            .edit_mode(match self.config.editor_mode {
+                EditorMode::Emacs => rustyline::EditMode::Emacs,
+                EditorMode::Vi => rustyline::EditMode::Vi,
+            })
+            .max_history_size(self.config.history_size)?
+            .build();
+
+        let mut rl: Editor<ImplotHelper, _> = Editor::with_config(rl_config)?;
+        let helper = ImplotHelper {
+            completer: ImplotCompleter::new(),
+        };
+        rl.set_helper(Some(helper));
+
         let history_path = resolve_path("~/.implot_history");
         let _ = rl.load_history(&history_path);
 
@@ -40,7 +59,6 @@ impl Repl {
 
                     let cmd = parser::parse(&line);
 
-                    // Handle Clear specifically in REPL as it affects the terminal state directly
                     if let Command::Special(SpecialCommand::Clear) = &cmd {
                         print!("\x1B[2J\x1B[1;1H");
                         continue;
