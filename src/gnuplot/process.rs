@@ -10,7 +10,7 @@ impl GnuplotProcess {
     pub fn new() -> io::Result<Self> {
         let mut child = Command::new("gnuplot")
             .stdin(Stdio::piped())
-            .stdout(Stdio::null()) // Avoid deadlock if stdout buffer fills
+            .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()?;
 
@@ -19,10 +19,33 @@ impl GnuplotProcess {
             .take()
             .ok_or_else(|| io::Error::other("Failed to open stderr"))?;
 
-        Ok(Self {
+        let mut gp = Self {
             child,
             stderr_reader: BufReader::new(stderr),
-        })
+        };
+
+        gp.init_defaults()?;
+
+        Ok(gp)
+    }
+
+    fn init_defaults(&mut self) -> io::Result<()> {
+        let defaults = vec![
+            "set grid",
+            "set border 31",
+            "set tics nomirror",
+            "set samples 1000",
+            "set isosamples 100",
+            "set encoding utf8",
+            "set format x '%g'",
+            "set format y '%g'",
+        ];
+
+        for cmd in defaults {
+            self.send_command(cmd)?;
+        }
+
+        Ok(())
     }
 
     pub fn send_command(&mut self, command: &str) -> io::Result<()> {

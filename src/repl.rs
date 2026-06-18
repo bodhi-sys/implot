@@ -49,13 +49,18 @@ impl Repl {
         let _ = rl.load_history(&history_path);
 
         loop {
-            let readline = rl.readline("implot> ");
+            // Using color for the prompt: \x1b[1;32m is bold green
+            let readline = rl.readline("\x1b[1;32mimplot>\x1b[0m ");
             match readline {
                 Ok(line) => {
                     if line.trim().is_empty() {
                         continue;
                     }
                     rl.add_history_entry(line.as_str())?;
+
+                    if self.config.auto_save {
+                        let _ = rl.save_history(&history_path);
+                    }
 
                     let cmd = parser::parse(&line);
 
@@ -64,10 +69,17 @@ impl Repl {
                         continue;
                     }
 
-                    if let Some(output) = self.executor.execute(cmd)? {
-                        println!("{}", output);
-                        if output == "Goodbye!" {
-                            break;
+                    match self.executor.execute(cmd) {
+                        Ok(Some(output)) => {
+                            println!("{}", output);
+                            if output == "Goodbye!" {
+                                break;
+                            }
+                        }
+                        Ok(None) => (),
+                        Err(e) => {
+                            // \x1b[1;31m is bold red
+                            eprintln!("\x1b[1;31merror:\x1b[0m {}", e);
                         }
                     }
                 }

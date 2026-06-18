@@ -11,6 +11,7 @@ pub struct Executor {
     pub gnuplot: GnuplotProcess,
     pub history: HistoryManager,
     pub templates: TemplateRegistry,
+    pub preview_enabled: bool,
 }
 
 impl Executor {
@@ -19,6 +20,7 @@ impl Executor {
             gnuplot,
             history,
             templates: TemplateRegistry::new(),
+            preview_enabled: true,
         }
     }
 
@@ -35,13 +37,7 @@ impl Executor {
             }
             Command::Special(special) => match special {
                 SpecialCommand::Quit => Ok(Some("Goodbye!".to_string())),
-                SpecialCommand::Help(topic) => {
-                    if let Some(t) = topic {
-                        Ok(Some(format!("Showing help for: {}", t)))
-                    } else {
-                        Ok(Some("Available special commands: :help, :quit, :template, :export, :preview, :load, :save, :history, :clear".to_string()))
-                    }
-                }
+                SpecialCommand::Help(topic) => Ok(Some(self.get_help(topic))),
                 SpecialCommand::Clear => Ok(None),
                 SpecialCommand::History { pattern } => {
                     let lines = self.history.load()?;
@@ -79,8 +75,6 @@ impl Executor {
                     }
                     TemplateOp::Load(name) => {
                         if let Some(script) = self.templates.get(&name) {
-                            // Basic implementation: use defaults for sin(x) etc.
-                            // In a full implementation, we'd prompt for these.
                             let mut params = HashMap::new();
                             params.insert("title".to_string(), format!("Template {}", name));
                             params.insert("file".to_string(), "data.dat".to_string());
@@ -115,8 +109,59 @@ impl Executor {
                     self.gnuplot.send_command("set output")?;
                     Ok(Some(format!("Exported to {} as {}", path, format)))
                 }
-                _ => Ok(Some("Command not yet fully implemented".to_string())),
+                SpecialCommand::Preview { _toggle } => {
+                    self.preview_enabled = _toggle;
+                    if self.preview_enabled {
+                        Ok(Some("Preview window enabled.".to_string()))
+                    } else {
+                        self.gnuplot.send_command("set terminal unknown")?;
+                        Ok(Some("Preview window disabled.".to_string()))
+                    }
+                }
             },
+        }
+    }
+
+    fn get_help(&self, topic: Option<String>) -> String {
+        match topic.as_deref() {
+            Some("quit") | Some("exit") => {
+                ":quit / :exit - Exit the implot application.".to_string()
+            }
+            Some("help") => {
+                ":help [topic] - Show help for implot commands or Gnuplot topics.".to_string()
+            }
+            Some("clear") => ":clear - Clear the terminal screen.".to_string(),
+            Some("template") => {
+                ":template [name] - List available templates or load a specific one by name."
+                    .to_string()
+            }
+            Some("export") => {
+                ":export <format> <filename> - Export the current plot (png, svg, pdf, dumb)."
+                    .to_string()
+            }
+            Some("preview") => ":preview [on|off] - Toggle the Gnuplot preview window.".to_string(),
+            Some("load") => {
+                ":load <file> - Load and execute Gnuplot commands from a file.".to_string()
+            }
+            Some("save") => {
+                ":save <file> - Save the current session history to a file.".to_string()
+            }
+            Some("history") => {
+                ":history [pattern] - Show command history, optionally filtered by a pattern."
+                    .to_string()
+            }
+            _ => "Available special commands:\n\
+                  :help [topic]     Show this help or help for a specific command\n\
+                  :template [name]  List or load plot templates\n\
+                  :export <fmt> <f> Export plot to file (png, svg, pdf, dumb)\n\
+                  :preview [on|off] Toggle plot preview window\n\
+                  :load <file>      Execute commands from a script file\n\
+                  :save <file>      Save history to a file\n\
+                  :history [patt]   Show session history\n\
+                  :clear            Clear screen\n\
+                  :quit             Exit implot\n\n\
+                  Any other input is sent directly to Gnuplot."
+                .to_string(),
         }
     }
 }
