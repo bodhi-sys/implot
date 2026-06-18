@@ -1,0 +1,15 @@
+[package]
+name = "implot"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rustyline = { version = "14.0", features = ["derive"] }
+fuzzy-matcher = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+regex = "1.10"
+thiserror = "1.0"
+anyhow = "1.0"
+tempfile = "3.10"
+dirs = "5.0"
